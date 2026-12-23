@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: defi3
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: defi3
+  template:
+    metadata:
+      labels:
+        app: defi3
+    spec:
+      containers:
+        - name: defi3
+          image: ithiam/monapp:v1.0
+          imagePullPolicy: Always 
+          env:
+            - name: DATABASE_NAME
+              value: mabase
+
+            - name: DATABASE_USER
+              value: ibra
+
+            - name: DATABASE_PASSWORD
+              value: ibra
+
+            - name: DATABASE_HOST
+              value: postgres-service
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "500m"
+            limits:
+              memory: "512Mi"
+              cpu: "1"
+
+---
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: django-service
+spec:
+  type: ClusterIP
+  selector:
+    app: defi3
+  ports:
+    - port: 8000
+      targetPort: 8000

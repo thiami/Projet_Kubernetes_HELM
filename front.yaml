@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: front
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: front
+  template:
+    metadata:
+      labels:
+        app: front
+    spec:
+      containers:
+        - name: front
+          image: ithiam/myfront_k8:v1.0.0
+          imagePullPolicy: Always 
+          env:
+            - name: DATABASE_NAME
+              value: mabase
+
+            - name: DATABASE_USER
+              value: ibra
+
+            - name: DATABASE_PASSWORD
+              value: ibra
+
+            - name: DATABASE_HOST
+              value: postgres-service
+          resources:
+            requests:
+              memory: "100Mi"
+              cpu: "100m"
+            limits:
+              memory: "200Mi"
+              cpu: "200m"
+
+---
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: front-service
+spec:
+  type: ClusterIP
+  selector:
+    app: front
+  ports:
+    - port: 8000
+      targetPort: 8000

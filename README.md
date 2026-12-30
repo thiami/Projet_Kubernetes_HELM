@@ -323,8 +323,10 @@ flowchart LR
 - **Moindre privilège.** Le runner n'a que le rôle `edit` sur le namespace de la chart (`ci_cd/runner-rbac.yaml`).
 
 ![alt text](<Capture d’écran du 2026-12-29 23-15-38.png>)
+
 **Notre vue avant le déploiement de la mise à jour :**
 ![alt text](<Capture d’écran du 2026-12-24 00-30-30.png>)
+
 **La vue après le déploiement :**
 ![alt text](<Capture d’écran du 2026-12-30 03-48-34.png>)
 ---

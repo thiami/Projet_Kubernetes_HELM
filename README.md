@@ -296,6 +296,10 @@ Les données survivent aux pods grâce à des volumes `hostPath` (`storageClassN
 
 ## Zoom : pipeline CI/CD
 
+Le pipeline CI/CD présenté ci-dessous n'est pas défini dans le présent dépôt. Son implémentation se trouve dans notre second dépôt GitHub : https://github.com/thiami/Application_Django_avec_Docker, qui contient le code source de nos deux applications (api et front) ainsi que le workflow GitHub Actions associé.
+
+Les deux dépôts sont donc complémentaires : le présent dépôt est consacré à l'infrastructure Kubernetes et à sa configuration, tandis que le second héberge les applications et leur pipeline CI/CD.
+
 ```mermaid
 flowchart LR
     D([git push main]) --> T

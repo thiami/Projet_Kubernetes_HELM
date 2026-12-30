@@ -126,6 +126,7 @@
 | **Requests / limits** | Dimensionnement des pods pour tenir dans un cluster à ressources limitées |
 | **Sondes et `initContainers`** | Ordre de démarrage maîtrisé (attente de la base avant les applications, clonage du réplica avant son démarrage) |
 
+![alt text](image-1.png)
 ![alt text](<Capture d’écran du 2026-12-24 18-51-52.png>)
 ![alt text](<Capture d’écran du 2026-12-24 18-51-10.png>)
 

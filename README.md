@@ -126,6 +126,9 @@
 | **Requests / limits** | Dimensionnement des pods pour tenir dans un cluster à ressources limitées |
 | **Sondes et `initContainers`** | Ordre de démarrage maîtrisé (attente de la base avant les applications, clonage du réplica avant son démarrage) |
 
+![alt text](<Capture d’écran du 2026-12-24 18-51-52.png>)
+![alt text](<Capture d’écran du 2026-12-24 18-51-10.png>)
+
 ### Sécurité
 
 | Technologie | Mise en œuvre dans le projet |
@@ -184,7 +187,7 @@ flowchart TD
 ```
 
 Le frontend et l'API sont deux applications Django indépendantes. Elles utilisent les mêmes variables `DATABASE_*` et parlent toutes les deux à **Pgpool** sans rien savoir de la réplication : la séparation lecture/écriture se fait **sans modifier le code ni les images**.
-![alt text](<Capture d’écran du 2026-12-19 22-21-34.png>)
+![alt text](<Capture d’écran du 2026-12-24 00-30-30.png>)
 ![alt text](<Capture d’écran du 2026-12-24 00-27-53.png>)
 
 | Service Kubernetes | Rôle | Port |
@@ -319,6 +322,10 @@ flowchart LR
 - **`--atomic`.** Si le déploiement échoue, Helm revient à la version précédente.
 - **Moindre privilège.** Le runner n'a que le rôle `edit` sur le namespace de la chart (`ci_cd/runner-rbac.yaml`).
 
+![alt text](<Capture d’écran du 2026-12-29 23-15-38.png>)
+**Notre vue avant le déploiement de la mise à jour :**
+![alt text](<Capture d’écran du 2026-12-24 00-30-30.png>)
+**La vue après le déploiement :**
 ![alt text](<Capture d’écran du 2026-12-30 03-48-34.png>)
 ---
 

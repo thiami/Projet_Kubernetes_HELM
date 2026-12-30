@@ -184,9 +184,10 @@ flowchart TD
 ```
 
 Le frontend et l'API sont deux applications Django indépendantes. Elles utilisent les mêmes variables `DATABASE_*` et parlent toutes les deux à **Pgpool** sans rien savoir de la réplication : la séparation lecture/écriture se fait **sans modifier le code ni les images**.
-![alt text](image-10.png)
-![alt text](image-11.png)
-![alt text](image-12.png)
+
+![alt text](<Capture d’écran du 2026-12-24 00-30-04.png>)
+![alt text](<Capture d’écran du 2026-12-24 00-27-53.png>)
+
 | Service Kubernetes | Rôle | Port |
 |---|---|---|
 | `front-service` | Frontend | 8000 |

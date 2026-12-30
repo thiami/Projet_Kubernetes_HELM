@@ -123,9 +123,10 @@ Images applicatives utilisées dans les manifestes :
                 |                 |
                 |                 |
                 |                 v
-                |              PGPOOL
+                |                 |
                 |                 |
                 +--------+--------+
+                       PGPOOL
                          |
                          v
                   POSTGRESQL

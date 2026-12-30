@@ -368,6 +368,7 @@ kubectl apply -f postgres-master-slave/replicat.yaml
 kubectl apply -f postgres-master-slave/service.yaml
 kubectl apply -f postgres-master-slave/pgpool.yaml
 ```
+![alt text](image-3.png)
 
 Vérifier les ressources :
 
@@ -796,21 +797,15 @@ vagrant destroy -f
 - Adapter les paramètres Helm dans `ma_chart/values.yaml` selon l'environnement cible.
 - Éviter de déployer simultanément des ressources identiques avec Helm et des manifestes YAML indépendants.
 - Le dossier `.vagrant/` contient des données locales générées par Vagrant et n'est pas nécessaire pour reconstruire l'infrastructure depuis zéro.
-
+![alt text](image.png)
+![alt text](image-1.png)
 ---
 
 ## 👨‍💻 Auteur
 
 **Thiami**
 
-GitHub : https://github.com/thiami
 
-Dépôt du projet : https://github.com/thiami/Projet_Kubernetes_HELM
 
 ---
 
-## 📜 Licence
-
-Ce projet est réalisé dans un cadre pédagogique et de mise en pratique des technologies DevOps, Kubernetes, Helm et PostgreSQL.
-
-Toute réutilisation est possible sous réserve de respecter les conditions définies par l'auteur.

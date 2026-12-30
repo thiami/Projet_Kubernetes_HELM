@@ -481,42 +481,7 @@ Les pods PostgreSQL ont des conteneurs d'initialisation : pour voir le clonage d
 
 ---
 
-## Structure du dépôt
 
-```text
-.
-├── Vagrantfile                  # Création des 3 VM
-├── join.sh                      # Jonction des workers au cluster
-├── metallb.yml                  # Pool d'adresses MetalLB
-├── ingress.yml                  # Routage HTTP (équivalent brut de l'Ingress de la chart)
-├── pv.yaml                      # Stockage persistant (PostgreSQL simple)
-├── postgresql.yaml              # PostgreSQL simple (alternative sans réplication)
-├── hpa-api.yaml                 # Autoscaling de l'API
-├── hpa-front.yaml               # Autoscaling du frontend
-├── network_policy.yaml          # Règles réseau
-├── ma_chart/                    # Chart Helm de l'application
-│   ├── Chart.yaml
-│   ├── values.yaml
-│   └── templates/
-│       ├── _helpers.tpl
-│       ├── api.yaml
-│       ├── front.yaml
-│       ├── configmap.yaml
-│       ├── ingress.yaml
-│       └── postgresql.yaml
-├── postgres-master-slave/       # PostgreSQL maître-réplica + Pgpool
-│   ├── postgres-master.yaml     # Maître (StatefulSet)
-│   ├── replicat.yaml            # Réplica (StatefulSet)
-│   ├── pgpool.yaml              # Pgpool + service postgres-service
-│   ├── configmap.yaml           # Configuration et script d'initialisation
-│   ├── pv.yaml                  # Volumes du maître et du réplica
-│   └── service.yaml             # postgres-headless, postgres-primary
-├── ci_cd/
-│   ├── runner-rbac.yaml         # Droits du runner
-│   └── runner-values.yaml       # Configuration du runner ARC
-├── NOTES.txt
-└── README.md
-```
 
 Les fichiers `image*.png` illustrent ce document. Le dossier `.vagrant/` contient l'état local de Vagrant : il n'est pas nécessaire pour reconstruire l'infrastructure et doit figurer dans `.gitignore`, avec les fichiers temporaires d'éditeur (`*.swp`).
 

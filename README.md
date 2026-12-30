@@ -22,7 +22,6 @@
 
 </div>
 
-> 🎓 Projet réalisé dans le cadre d'une formation DevOps. Ce document présente **ce qui a été construit, avec quels outils et pourquoi** ; ce n'est pas un guide d'installation.
 
 ![Vue d'ensemble du projet](image-4.png)
 ![Applications déployées sur le cluster](image-5.png)

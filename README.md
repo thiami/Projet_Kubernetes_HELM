@@ -32,6 +32,7 @@ Le projet intègre également plusieurs composants de l'écosystème Kubernetes 
 
 L'objectif est de mettre en place une infrastructure distribuée, modulaire et évolutive, tout en appliquant les bonnes pratiques liées à l'administration Kubernetes et aux environnements DevOps.
 
+![alt text](image-4.png)
 ---
 
 ## 🎯 Objectifs du projet

@@ -184,8 +184,7 @@ flowchart TD
 ```
 
 Le frontend et l'API sont deux applications Django indépendantes. Elles utilisent les mêmes variables `DATABASE_*` et parlent toutes les deux à **Pgpool** sans rien savoir de la réplication : la séparation lecture/écriture se fait **sans modifier le code ni les images**.
-
-![alt text](<Capture d’écran du 2026-12-24 00-30-04.png>)
+![alt text](<Capture d’écran du 2026-12-19 22-21-34.png>)
 ![alt text](<Capture d’écran du 2026-12-24 00-27-53.png>)
 
 | Service Kubernetes | Rôle | Port |
@@ -320,6 +319,7 @@ flowchart LR
 - **`--atomic`.** Si le déploiement échoue, Helm revient à la version précédente.
 - **Moindre privilège.** Le runner n'a que le rôle `edit` sur le namespace de la chart (`ci_cd/runner-rbac.yaml`).
 
+![alt text](<Capture d’écran du 2026-12-30 03-48-34.png>)
 ---
 
 ## Problèmes rencontrés et résolus

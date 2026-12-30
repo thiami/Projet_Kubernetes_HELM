@@ -1,26 +1,27 @@
-# 🚀 Projet Kubernetes & Helm : application web avec PostgreSQL maître/réplica
+# 🚀 Projet Kubernetes & Helm : application web avec PostgreSQL maître-réplica
 
-Déploiement d'une application web conteneurisée (frontend + API Django) sur un **cluster Kubernetes multi-nœuds**, avec une base **PostgreSQL répliquée** derrière **Pgpool** (écritures vers le maître, lectures réparties), un packaging **Helm** avec **hooks de sauvegarde**, et un pipeline **CI/CD GitHub Actions** exécuté par des runners dans le cluster.
+Déploiement d'une application web conteneurisée (frontend + API Django) sur un **cluster Kubernetes multi-nœuds**, avec une base **PostgreSQL répliquée** derrière **Pgpool** (écritures vers le maître, lectures réparties), un packaging **Helm** avec **hooks de sauvegarde**, et une chaîne **CI/CD GitHub Actions** dont le déploiement est exécuté par un runner dans le cluster.
 
 ![Vue d'ensemble du projet](image-4.png)
 ![Applications déployées sur le cluster](image-5.png)
 
-## 📑 Sommaire
+## Sommaire
 
-1. [Ce que démontre le projet](#-ce-que-démontre-le-projet)
-2. [Architecture](#-architecture)
-3. [PostgreSQL maître/réplica et Pgpool](#-postgresql-maîtreréplica-et-pgpool)
-4. [Installation pas à pas](#-installation-pas-à-pas)
-5. [Chart Helm et hooks](#-chart-helm-et-hooks)
-6. [CI/CD avec GitHub Actions](#-cicd-avec-github-actions)
-7. [Autoscaling, sécurité et stockage](#-autoscaling-sécurité-et-stockage)
-8. [Vérification et supervision](#-vérification-et-supervision)
-9. [Limites et pistes d'amélioration](#-limites-et-pistes-damélioration)
-10. [Arrêt et nettoyage](#-arrêt-et-nettoyage)
+1. [Ce que démontre le projet](#ce-que-démontre-le-projet)
+2. [Architecture](#architecture)
+3. [PostgreSQL maître-réplica et Pgpool](#postgresql-maître-réplica-et-pgpool)
+4. [Installation pas à pas](#installation-pas-à-pas)
+5. [Chart Helm et hooks](#chart-helm-et-hooks)
+6. [CI/CD avec GitHub Actions](#cicd-avec-github-actions)
+7. [Autoscaling, sécurité et stockage](#autoscaling-sécurité-et-stockage)
+8. [Vérification et supervision](#vérification-et-supervision)
+9. [Structure du dépôt](#structure-du-dépôt)
+10. [Limites et pistes d'amélioration](#limites-et-pistes-damélioration)
+11. [Arrêt et nettoyage](#arrêt-et-nettoyage)
 
 ---
 
-## 🎯 Ce que démontre le projet
+## Ce que démontre le projet
 
 | Domaine | Réalisation |
 |---|---|
@@ -31,12 +32,12 @@ Déploiement d'une application web conteneurisée (frontend + API Django) sur un
 | Packaging | Chart Helm, ConfigMaps et sauvegardes automatisées par **hooks** (`pre-upgrade` / `post-upgrade`) |
 | Exposition | MetalLB (adresses IP externes) et Traefik (Ingress HTTP) |
 | Résilience | HPA, Persistent Volumes, sondes de disponibilité |
-| Sécurité | Secrets, Network Policies, RBAC, runners éphémères à droits limités |
+| Sécurité | Network Policies, RBAC, runners éphémères à droits limités |
 | CI/CD | GitHub Actions + Actions Runner Controller (ARC) dans le cluster |
 
 ---
 
-## 🏗️ Architecture
+## Architecture
 
 ### Le cluster
 
@@ -54,9 +55,6 @@ Déploiement d'une application web conteneurisée (frontend + API Django) sur un
 | Runtime | containerd |
 | Réseau des Pods | Flannel, CIDR `10.244.0.0/16` |
 | Ingress / LoadBalancer | Traefik / MetalLB (pool `192.168.56.240-250`) |
-
-![alt text](image-7.png)
-![alt text](image-6.png)
 
 ### Les flux applicatifs
 
@@ -93,13 +91,11 @@ Le frontend et l'API (deux applications Django) sont configurés avec les mêmes
 | `postgres-primary` | Accès direct au maître (clonage du réplica, sauvegardes) | 5432 |
 | `postgres-headless` | Noms DNS stables des pods (`postgres-primary-0.postgres-headless`...) | 5432 |
 
-> **Namespaces dans la configuration actuelle** : PostgreSQL et Pgpool sont dans `mon-space`, la chart Helm est installée dans `default`. Les applications utilisent donc le nom qualifié `postgres-service.mon-space`. Le nom court `postgres-service` ne se résout que dans le namespace du service.
+> **Namespaces** : PostgreSQL et Pgpool sont dans `mon-space`, la chart Helm est installée dans `default`. Les applications utilisent donc le nom qualifié `postgres-service.mon-space`. Le nom court ne se résout que dans le namespace du service.
 
-![alt text](image-8.png)
-![alt text](image-9.png)
 ---
 
-## 🗄️ PostgreSQL maître/réplica et Pgpool
+## PostgreSQL maître-réplica et Pgpool
 
 ### Comment la réplication fonctionne
 
@@ -122,7 +118,7 @@ Pgpool analyse chaque requête SQL (le texte, pas la méthode HTTP) et décide d
 | `load_balance_mode = on` et `statement_level_load_balance = on` | Chaque `SELECT` est réparti individuellement |
 | `disable_load_balance_on_write = 'transaction'` | Après une écriture, le reste de la transaction reste sur le maître |
 | `delay_threshold` | Un réplica trop en retard n'est plus utilisé pour les lectures |
-| `backend_flag = '...DISALLOW_TO_FAILOVER'` | Bascule automatique **désactivée** (voir [limites](#️-limites-connues-et-pistes-damélioration)) |
+| `backend_flag = '...DISALLOW_TO_FAILOVER'` | Bascule automatique **désactivée** (voir [limites](#limites-et-pistes-damélioration)) |
 | `log_per_node_statement = on` | Journalise le nœud choisi pour chaque requête |
 
 Les applications ne changent pas : seule la valeur de `DATABASE_HOST` pointe vers Pgpool.
@@ -156,11 +152,12 @@ kubectl get pods -o wide -n mon-space
 
 ![Pods PostgreSQL maître, réplica et Pgpool en Running](image-3.png)
 
-Points d'attention (tous rencontrés pendant le projet) :
+Points d'attention :
 
 - Le `storageClassName` des PVC et des PV doit être identique (`manual`), et le `claimRef` de chaque PV doit viser le bon namespace (`mon-space`).
 - Les volumes sont des `hostPath` : chaque pod doit rester sur son nœud (`nodeSelector`), sinon il retrouve un dossier vide. Le maître est sur `k8s-worker2`, le réplica sur `k8s-worker1`.
 - Un `hostPath` est créé en `root` : un `initContainer fix-perms` (ou `chown 999:999`) est nécessaire pour que le réplica, qui tourne en utilisateur 999, puisse écrire.
+- L'image Pgpool est `pgpool/pgpool` et son binaire se trouve dans `/opt/pgpool-II/bin/pgpool` : utilisez ce chemin complet dans `command` et épinglez un tag de version plutôt que `latest`.
 - Le service `postgres-service` est défini dans `pgpool.yaml`, **pas** dans `service.yaml`, pour éviter un doublon.
 
 ### Vérifier le fonctionnement
@@ -220,7 +217,7 @@ kubectl exec -n mon-space postgres-replica-0 -- psql -U ibra -d mabase -c "SELEC
 
 ---
 
-## 🚀 Installation pas à pas
+## Installation pas à pas
 
 ### Prérequis
 
@@ -263,19 +260,20 @@ Installez Traefik (Helm ou manifestes) et vérifiez qu'il est `Running` avant de
 
 Il est nécessaire pour les HPA : vérifiez `kubectl top nodes` avant de les appliquer.
 
-### 6. PostgreSQL maître/réplica et Pgpool
+### 6. PostgreSQL maître-réplica et Pgpool
 
 Voir la section [Déploiement](#déploiement) ci-dessus.
 
-### 7. Déployer l'application
+> Le dépôt contient aussi un PostgreSQL simple (`postgresql.yaml` et `pv.yaml` à la racine, et `ma_chart/templates/postgresql.yaml`). C'est l'alternative **sans réplication** : ne la déployez pas en même temps que l'architecture maître-réplica, sinon deux services `postgres-service` se font concurrence.
 
-**Méthode recommandée : Helm.**
+### 7. Déployer l'application avec Helm
 
 ```bash
 helm lint ./ma_chart
 helm template mon-application ./ma_chart > /dev/null          # contrôle du rendu
 helm install mon-application ./ma_chart \
-  --set database.host=postgres-service.mon-space
+  --set database.host=postgres-service.mon-space \
+  --set postgresql.enabled=false
 ```
 
 La base est vide au premier démarrage. Faites **l'une** des deux options, pas les deux :
@@ -290,12 +288,12 @@ kubectl exec -i -n mon-space postgres-primary-0 -- psql -U ibra -d mabase < ma_b
 
 Puis redémarrez les applications : `kubectl rollout restart deploy/api deploy/front`.
 
-**Alternative : manifestes bruts** (`api.yaml`, `front.yaml`). Ne combinez pas les deux méthodes sur les mêmes ressources, sous peine de doublons et de conflits de propriété.
-
 ### 8. Ingress
 
+L'Ingress est défini dans la chart (`ma_chart/templates/ingress.yaml`). Le fichier `ingress.yml` à la racine en est l'équivalent en manifeste brut : n'utilisez **qu'un seul** des deux.
+
 ```bash
-kubectl apply -f ingress.yml
+kubectl apply -f ingress.yml     # seulement si l'Ingress n'est pas déjà géré par la chart
 kubectl get ingress
 ```
 
@@ -322,9 +320,9 @@ kubectl port-forward svc/front-service 8000:8000    # accès local de test
 
 ---
 
-## ⎈ Chart Helm et hooks
+## Chart Helm et hooks
 
-La chart `ma_chart/` déploie le frontend, l'API et leur configuration. L'hôte de la base est paramétrable :
+La chart `ma_chart/` déploie le frontend, l'API, leur configuration et l'Ingress. L'hôte de la base et l'activation du PostgreSQL simple sont paramétrables :
 
 ```yaml
 # values.yaml
@@ -333,7 +331,19 @@ database:
   name: mabase
   user: ibra
   port: "5432"
+
+postgresql:
+  enabled: false     # la base est fournie par postgres-master-slave/
 ```
+
+| Fichier de la chart | Rôle |
+|---|---|
+| `templates/api.yaml` | Deployment et Service de l'API |
+| `templates/front.yaml` | Deployment et Service du frontend |
+| `templates/configmap.yaml` | Configuration de connexion à la base |
+| `templates/ingress.yaml` | Routage HTTP |
+| `templates/postgresql.yaml` | PostgreSQL simple, optionnel (`postgresql.enabled`) |
+| `templates/_helpers.tpl` | Fonctions de templating communes |
 
 ### Hooks Helm
 
@@ -341,9 +351,9 @@ Les hooks exécutent des ressources à des moments précis du cycle de vie d'une
 
 | Hook | Ressource | Rôle |
 |---|---|---|
-| `pre-install`, `pre-upgrade` (poids -5) | ConfigMap `<release>-db-config` | Crée la configuration de connexion avant les Deployments |
+| `pre-install`, `pre-upgrade` (poids -5) | ConfigMap de connexion | Crée la configuration avant les Deployments |
 | `pre-upgrade` | Job de sauvegarde | `pg_dump` **avant** la mise à jour |
-| `post-install`, `post-upgrade` | ConfigMap `<release>-release-info` | Enregistre révision, version de la chart et date |
+| `post-install`, `post-upgrade` | ConfigMap d'information de release | Enregistre révision, version de la chart et date |
 | `post-upgrade` | Job de sauvegarde | `pg_dump` **après** la mise à jour |
 
 Si la sauvegarde `pre-upgrade` échoue, **la mise à jour est annulée** : on ne met rien à jour sans sauvegarde. Les sauvegardes se connectent directement au maître (`postgres-primary`), pas à Pgpool, car un `pg_dump` ne doit pas voir ses lectures réparties entre deux nœuds en cours de route.
@@ -362,7 +372,7 @@ kubectl exec -i -n mon-space postgres-primary-0 -- \
   psql -U ibra -d mabase < mon-application-rev15-pre-AAAAMMJJ-HHMMSS.sql
 ```
 
-Seules les 5 dernières sauvegardes sont conservées (`backup.keep`). Elles sont stockées sur un seul nœud : copiez-les hors du cluster pour une vraie protection.
+Seules les 5 dernières sauvegardes sont conservées. Elles sont stockées sur un seul nœud : copiez-les hors du cluster pour une vraie protection.
 
 ### Commandes Helm courantes
 
@@ -376,7 +386,7 @@ helm uninstall mon-application
 
 ---
 
-## 🔄 CI/CD avec GitHub Actions
+## CI/CD avec GitHub Actions
 
 ### Le pipeline
 
@@ -400,6 +410,8 @@ helm uninstall mon-application
 **Pourquoi ce découpage ?** Construire des images Docker dans un pod demande un démon Docker (Docker-in-Docker, privilèges élevés), alors que les nœuds utilisent containerd, et les workers manquent de CPU. Le runner du cluster est réservé à ce qui doit se faire *dans* le cluster : le déploiement. Il n'ouvre aucun port entrant : il interroge GitHub (modèle *pull*), ce qui convient à un cluster sur réseau privé.
 
 **Pourquoi un tag SHA ?** Il rend chaque image traçable jusqu'au commit, ne change jamais de contenu, et force un vrai redéploiement (un tag fixe comme `v1.0.0` ne relance pas toujours les pods). `--atomic` annule la release si le déploiement échoue, et les hooks de sauvegarde encadrent chaque mise en production.
+
+Le fichier de workflow se place dans `.github/workflows/` du dépôt auquel le runner est rattaché (`githubConfigUrl` dans `ci_cd/runner-values.yaml`) et utilise `runs-on: k8s-runners` pour le job `deploy`.
 
 ### Installer le runner (ARC)
 
@@ -433,7 +445,7 @@ Secrets du dépôt à créer (Settings → Secrets and variables → Actions) : 
 
 ---
 
-## 📈 Autoscaling, sécurité et stockage
+## Autoscaling, sécurité et stockage
 
 **HPA** (`hpa-api.yaml`, `hpa-front.yaml`) : ajuste le nombre de pods selon la charge CPU. Il nécessite Metrics Server et des `resources.requests` définies dans les Deployments.
 
@@ -442,17 +454,17 @@ kubectl get hpa
 kubectl describe hpa
 ```
 
-**Secrets et ConfigMaps** : les informations sensibles (`secrets.yaml`, `DATABASE_PASSWORD`) sont séparées des paramètres non sensibles (ConfigMap `db-config`). Les mots de passe de ce dépôt sont des valeurs de démonstration : en conditions réelles, ne versionnez jamais de secrets en clair (Sealed Secrets, SOPS, gestionnaire externe).
+**ConfigMaps** : les paramètres de connexion à la base sont centralisés dans un ConfigMap et injectés dans les pods, ce qui évite de les figer dans les images. Les mots de passe présents dans les manifestes et les `values.yaml` sont des valeurs de démonstration : en conditions réelles, utilisez des Secrets non versionnés ou chiffrés (Sealed Secrets, SOPS).
 
 **Network Policies** (`network_policy.yaml`) : limitent les communications entre pods aux flux nécessaires.
 
-**RBAC** : comptes de service à droits limités, notamment pour les runners.
+**RBAC** (`ci_cd/runner-rbac.yaml`) : compte de service à droits limités pour le runner.
 
-**Persistent Volumes** (`pv.yaml`) : conservent les données PostgreSQL au-delà de la vie des pods. Ce sont des `hostPath`, donc liés à un nœud (voir [limites](#️-limites-connues-et-pistes-damélioration)).
+**Persistent Volumes** : conservent les données PostgreSQL au-delà de la vie des pods (`postgres-master-slave/pv.yaml` pour le maître et le réplica, `pv.yaml` à la racine pour le PostgreSQL simple). Ce sont des `hostPath`, donc liés à un nœud (voir [limites](#limites-et-pistes-damélioration)).
 
 ---
 
-## 🔍 Vérification et supervision
+## Vérification et supervision
 
 ```bash
 kubectl get nodes -o wide
@@ -465,13 +477,52 @@ kubectl logs <POD> [-c <CONTENEUR>] [--previous]
 helm list -A
 ```
 
-Les pods PostgreSQL ont deux conteneurs d'initialisation : pour voir le clonage du réplica, utilisez `-c clone-primary` (`kubectl logs postgres-replica-0 -n mon-space -c clone-primary`).
+Les pods PostgreSQL ont des conteneurs d'initialisation : pour voir le clonage du réplica, utilisez `-c clone-primary` (`kubectl logs postgres-replica-0 -n mon-space -c clone-primary`).
 
 ---
 
+## Structure du dépôt
 
+```text
+.
+├── Vagrantfile                  # Création des 3 VM
+├── join.sh                      # Jonction des workers au cluster
+├── metallb.yml                  # Pool d'adresses MetalLB
+├── ingress.yml                  # Routage HTTP (équivalent brut de l'Ingress de la chart)
+├── pv.yaml                      # Stockage persistant (PostgreSQL simple)
+├── postgresql.yaml              # PostgreSQL simple (alternative sans réplication)
+├── hpa-api.yaml                 # Autoscaling de l'API
+├── hpa-front.yaml               # Autoscaling du frontend
+├── network_policy.yaml          # Règles réseau
+├── ma_chart/                    # Chart Helm de l'application
+│   ├── Chart.yaml
+│   ├── values.yaml
+│   └── templates/
+│       ├── _helpers.tpl
+│       ├── api.yaml
+│       ├── front.yaml
+│       ├── configmap.yaml
+│       ├── ingress.yaml
+│       └── postgresql.yaml
+├── postgres-master-slave/       # PostgreSQL maître-réplica + Pgpool
+│   ├── postgres-master.yaml     # Maître (StatefulSet)
+│   ├── replicat.yaml            # Réplica (StatefulSet)
+│   ├── pgpool.yaml              # Pgpool + service postgres-service
+│   ├── configmap.yaml           # Configuration et script d'initialisation
+│   ├── pv.yaml                  # Volumes du maître et du réplica
+│   └── service.yaml             # postgres-headless, postgres-primary
+├── ci_cd/
+│   ├── runner-rbac.yaml         # Droits du runner
+│   └── runner-values.yaml       # Configuration du runner ARC
+├── NOTES.txt
+└── README.md
+```
 
-## ⚠️ Limites et pistes d'amélioration
+Les fichiers `image*.png` illustrent ce document. Le dossier `.vagrant/` contient l'état local de Vagrant : il n'est pas nécessaire pour reconstruire l'infrastructure et doit figurer dans `.gitignore`, avec les fichiers temporaires d'éditeur (`*.swp`).
+
+---
+
+## Limites et pistes d'amélioration
 
 **Limites actuelles**
 
@@ -479,7 +530,7 @@ Les pods PostgreSQL ont deux conteneurs d'initialisation : pour voir le clonage 
 - **Pgpool est un point unique de passage** (1 réplica de Deployment, sans état). Passer à 2 réplicas réduit le risque si les ressources le permettent.
 - **Réplication asynchrone** : une lecture qui suit immédiatement une écriture peut tomber sur le réplica avant qu'il ait reçu la donnée. Si cela perturbe l'application (session non reconnue juste après une connexion), mettre `load_balance_mode = off` dans le ConfigMap de Pgpool envoie tout au maître.
 - **`hostPath`** : les données sont liées à un nœud et à un dossier ; la perte du nœud entraîne la perte des données et des sauvegardes locales.
-
+- **Mots de passe de démonstration** présents dans les manifestes.
 
 **Pistes**
 
@@ -492,9 +543,7 @@ Les pods PostgreSQL ont deux conteneurs d'initialisation : pour voir le clonage 
 
 ---
 
-
-
-## 🧹 Arrêt et nettoyage
+## Arrêt et nettoyage
 
 ```bash
 vagrant halt                  # arrêter les VM
@@ -513,12 +562,12 @@ kubectl delete namespace mon-space      # supprime PostgreSQL et Pgpool (les PV 
 
 ---
 
-## 🔧 Technologies
+## Technologies
 
 VirtualBox · Vagrant · Ubuntu 22.04 · Docker · Kubernetes 1.31 · kubeadm · containerd · Flannel · Helm · PostgreSQL 16 · Pgpool-II · Traefik · MetalLB · HPA · Metrics Server · Network Policies · RBAC · GitHub Actions · Actions Runner Controller
 
 ---
 
-## 👨‍💻 Auteur
+## Auteur
 
 **Thiami**

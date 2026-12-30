@@ -8,7 +8,7 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: runner-deployer-edit
-  namespace: default            # le namespace de votre chart
+  namespace: default            
 subjects:
   - kind: ServiceAccount
     name: runner-deployer

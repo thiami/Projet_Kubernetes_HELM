@@ -227,66 +227,7 @@ Le dossier `postgres-master-slave/` regroupe les manifestes dédiés à cette ar
 
 ---
 
-## 📂 Structure du dépôt
 
-```text
-Projet_Kubernetes_HELM/
-│
-├── .vagrant/
-│   ├── machines/
-│   │   ├── k8s-master/
-│   │   │   └── virtualbox/
-│   │   ├── k8s-worker1/
-│   │   │   └── virtualbox/
-│   │   └── k8s-worker2/
-│   │       └── virtualbox/
-│   └── rgloader/
-│
-├── ci_cd/
-│   ├── runner-rbac.yaml
-│   └── runner-values.yaml
-│
-├── ma_chart/
-│   ├── templates/
-│   │   ├── _helpers.tpl
-│   │   ├── api.yaml
-│   │   ├── configmap.yaml
-│   │   ├── front.yaml
-│   │   ├── ingress.yaml
-│   │   └── postgresql.yaml
-│   ├── .helmignore
-│   ├── Chart.yaml
-│   └── values.yaml
-│
-├── postgres-master-slave/
-│   ├── configmap.yaml
-│   ├── pgpool.yaml
-│   ├── postgres-master.yaml
-│   ├── pv.yaml
-│   ├── replicat.yaml
-│   └── service.yaml
-│
-├── k8s-master/
-│
-├── Vagrantfile
-├── join.sh
-│
-├── api.yaml
-├── front.yaml
-├── postgresql.yaml
-├── ingress.yml
-├── metallb.yml
-├── pv.yaml
-├── secrets.yaml
-│
-├── hpa-api.yaml
-├── hpa-front.yaml
-├── network_policy.yaml
-│
-├── .Vagrantfile.swp
-├── NOTES.txt
-└── README.md
-```
 
 ### Description des principaux fichiers
 

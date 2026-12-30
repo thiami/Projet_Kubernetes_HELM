@@ -4,10 +4,8 @@
 # Cluster Kubernetes (kubeadm) : 1 master + 2 workers
 # Prérequis : VirtualBox + Vagrant, ~6 Go de RAM libre
 #
-# Utilisateur "ibra" (mot de passe : ibra) créé sur chaque VM, avec sudo sans mot de passe
-# et kubectl configuré. Connexion :
-#   vagrant ssh k8s-master -- -l ibra
-#   ssh ibra@192.168.56.101        (mot de passe : ibra)
+# Utilisateur "ibra" créé sur chaque VM, avec sudo sans mot de passe
+
 
 K8S_VERSION = "1.31"            # branche des paquets pkgs.k8s.io
 POD_CIDR    = "10.244.0.0/16"   # attendu par flannel

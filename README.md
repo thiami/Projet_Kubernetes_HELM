@@ -286,34 +286,6 @@ kubectl logs -n mon-space deploy/pgpool --tail=10000 \
 
 Les données survivent aux pods grâce à des volumes `hostPath` (`storageClassName: manual`, un `claimRef` par volume, `Retain`). Comme un `hostPath` est lié à un nœud, le maître est fixé sur `k8s-worker2` et le réplica sur `k8s-worker1` avec un `nodeSelector` : chaque pod retrouve toujours son dossier de données, et les deux copies sont sur des machines différentes.
 
----
-
-## Zoom : Helm et hooks de sauvegarde
-
-La chart `ma_chart/` déploie le frontend, l'API, leur configuration et l'Ingress. L'hôte de la base (`database.host`) est paramétrable, et le PostgreSQL simple de la chart peut être désactivé (`postgresql.enabled`) lorsque la base est fournie par l'architecture maître-réplica.
-
-```mermaid
-sequenceDiagram
-    participant H as helm upgrade
-    participant PRE as Hooks pre-upgrade
-    participant K as Kubernetes
-    participant POST as Hooks post-upgrade
-    H->>PRE: ConfigMap de connexion (poids -5)
-    H->>PRE: Job pg_dump : sauvegarde AVANT
-    PRE-->>H: OK (sinon la mise à jour est annulée)
-    H->>K: Déploie api et front
-    H->>POST: ConfigMap d'information de release
-    H->>POST: Job pg_dump : sauvegarde APRES
-```
-
-| Hook | Ressource | Rôle |
-|---|---|---|
-| `pre-install`, `pre-upgrade` (poids -5) | ConfigMap de connexion | Crée la configuration avant les Deployments |
-| `pre-upgrade` | Job de sauvegarde | `pg_dump` **avant** la mise à jour |
-| `post-install`, `post-upgrade` | ConfigMap d'information | Enregistre révision, version de la chart et date |
-| `post-upgrade` | Job de sauvegarde | `pg_dump` **après** la mise à jour |
-
-**Choix de conception :** si la sauvegarde `pre-upgrade` échoue, la mise à jour est annulée : on ne met rien à jour sans filet. Les sauvegardes se connectent directement au maître et non à Pgpool, car un `pg_dump` ne doit pas voir ses lectures réparties entre deux nœuds en cours de route. Seules les 5 dernières sont conservées.
 
 ---
 

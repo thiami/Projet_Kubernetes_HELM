@@ -598,15 +598,7 @@ flowchart LR
 - **Tag = SHA du commit.** Chaque image est traçable jusqu'au commit et un nouveau tag force un vrai redéploiement.
 - **`--atomic`.** Si le déploiement échoue, Helm revient à la version précédente.
 
-![Exécution du pipeline GitHub Actions](<Capture d’écran du 2026-12-29 23-15-38.png>)
 
-**Notre page web avant le déploiement de la mise à jour :**
-
-![Page web avant la mise à jour](<Capture d’écran du 2026-12-24 00-30-30.png>)
-
-**La page web après le déploiement :**
-
-![Page web après la mise à jour](<Capture d’écran du 2026-12-30 03-48-34.png>)
 
 ### 11. Diagnostiquer : la méthode
 

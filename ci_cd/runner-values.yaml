@@ -1,0 +1,15 @@
+githubConfigUrl: "https://github.com/thiami/Application_Django_avec_Docker"
+githubConfigSecret: github-pat
+runnerScaleSetName: "k8s-runners"
+minRunners: 0            # aucun pod au repos : pas de CPU consommé
+maxRunners: 1            # votre cluster manque déjà de CPU
+template:
+  spec:
+    serviceAccountName: runner-deployer
+    containers:
+      - name: runner
+        image: ghcr.io/actions/actions-runner:latest
+        command: ["/home/runner/run.sh"]
+        resources:
+          requests: { cpu: 100m, memory: 256Mi }
+          limits:   { cpu: "1", memory: 1Gi }

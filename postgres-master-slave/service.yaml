@@ -1,0 +1,23 @@
+# Noms DNS stables pour chaque pod (postgres-primary-0.postgres-headless, ...)
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-headless
+spec:
+  clusterIP: None
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+---
+# Adresse interne du primaire (utilisée par les réplicas pour se cloner)
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-primary
+spec:
+  selector:
+    app: postgres
+    writer: "true"
+  ports:
+    - port: 5432

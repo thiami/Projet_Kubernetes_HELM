@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   name: api
 spec:
-  replicas: 3
+  #replicas: 3 # HPA à la place
   selector:
     matchLabels:
       app: api
@@ -14,9 +14,9 @@ spec:
     spec:
       containers:
         - name: api
-          image: ithiam/myapi_k8:v1.0.0
-          
+          image: ithiam/myapi_k8:v1.0.0 
           imagePullPolicy: Always 
+
           envFrom:
             - configMapRef:
                 name: maconfigmap
@@ -26,6 +26,31 @@ spec:
                 secretKeyRef:
                   name: postgres-secret
                   key: DATABASE_PASSWORD
+
+          # startupProbe:
+          #   httpGet:
+          #     path: /
+          #     port: 8000
+          #   failureThreshold: 30
+          #   periodSeconds: 10
+
+          livenessProbe:
+            httpGet:
+              path: /api
+              port: 8000
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3 
+
+          readinessProbe:
+            httpGet:
+              path: /api
+              port: 8000
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3 
 
           resources:
             requests:
@@ -37,7 +62,7 @@ spec:
 
         
 ---
----
+
 apiVersion: v1
 kind: Service
 metadata:

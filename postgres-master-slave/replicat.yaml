@@ -1,0 +1,94 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres-replica
+spec:
+  serviceName: postgres-headless
+  replicas: 1                      # un seul PV réplica disponible
+  selector:
+    matchLabels:
+      app: postgres
+      role: replica
+  template:
+    metadata:
+      labels:
+        app: postgres
+        role: replica
+    spec:
+      securityContext:
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+      initContainers:
+        # 1. Donne les droits à l'utilisateur postgres (uid 999) sur le dossier hostPath
+        - name: fix-perms
+          image: busybox:1.36
+          securityContext:
+            runAsUser: 0
+          command: ["sh", "-c", "chown -R 999:999 /var/lib/postgresql/data && chmod 700 /var/lib/postgresql/data"]
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+        # 2. Copie complète du primaire. -R crée standby.signal + primary_conninfo
+        - name: clone-primary
+          image: postgres:16
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+              if [ -z "$(ls -A $PGDATA 2>/dev/null)" ]; then
+                until pg_isready -h postgres-primary -U "$POSTGRES_USER"; do
+                  echo "attente du primaire..."; sleep 2
+                done
+                PGPASSWORD="$REPLICATION_PASSWORD" pg_basebackup \
+                  -h postgres-primary -U replicator \
+                  -D "$PGDATA" -Fp -Xs -P -R
+                chmod 700 "$PGDATA"
+              else
+                echo "données déjà présentes, pas de clonage"
+              fi
+          envFrom:
+            - configMapRef:
+                name: postgres-config
+            - secretRef:
+                name: postgres-secret
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+      containers:
+        - name: postgres
+          image: postgres:16
+          ports:
+            - containerPort: 5432
+          envFrom:
+            - configMapRef:
+                name: postgres-config
+            - secretRef:
+                name: postgres-secret
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U $POSTGRES_USER -d $POSTGRES_DB"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits:   { cpu: 300m, memory: 256Mi }
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: manual
+        resources:
+          requests:
+            storage: 1Gi

@@ -1,0 +1,36 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: pv-postgres-primary
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: manual
+  # Réserve ce PV au PVC du primaire (créé par le StatefulSet)
+  claimRef:
+    namespace: mon-space
+    name: data-postgres-primary-0
+  hostPath:
+    path: /mnt/data/postgres-primary
+    type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: pv-postgres-replica
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: manual
+  claimRef:
+    namespace: mon-space
+    name: data-postgres-replica-0
+  hostPath:
+    path: /mnt/data/postgres-replica
+    type: DirectoryOrCreate

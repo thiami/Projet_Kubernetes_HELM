@@ -1,5 +1,6 @@
 config:
   DATABASE_NAME: mabase
   DATABASE_USER: ibra
-  DATABASE_HOST: postgres-service
+  #DATABASE_HOST: postgres-service
+  DATABASE_HOST: postgres-service.mon-space
 

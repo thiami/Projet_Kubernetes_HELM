@@ -1,0 +1,126 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pgpool-config
+data:
+  pgpool.conf: |
+    listen_addresses = '*'
+    port = 5432
+    unix_socket_directories = '/tmp'
+    pcp_socket_dir = '/tmp'
+    pid_file_name = '/tmp/pgpool.pid'
+    logdir = '/tmp'
+
+    # --- Les 2 bases ---
+    backend_clustering_mode = 'streaming_replication'
+
+    backend_hostname0 = 'postgres-primary-0.postgres-headless'
+    backend_port0 = 5432
+    backend_weight0 = 1
+    backend_flag0 = 'ALWAYS_PRIMARY|DISALLOW_TO_FAILOVER'
+
+    backend_hostname1 = 'postgres-replica-0.postgres-headless'
+    backend_port1 = 5432
+    backend_weight1 = 1
+    backend_flag1 = 'DISALLOW_TO_FAILOVER'
+
+    # --- Répartition lecture / écriture ---
+    load_balance_mode = on
+    statement_level_load_balance = on
+    disable_load_balance_on_write = 'transaction'
+    delay_threshold = 10000000
+
+    # --- Surveillance ---
+    health_check_period = 5
+    health_check_timeout = 10
+    health_check_user = 'ibra'
+    health_check_password = 'ibra'
+    health_check_database = 'mabase'
+    sr_check_period = 5
+    sr_check_user = 'ibra'
+    sr_check_password = 'ibra'
+    sr_check_database = 'mabase'
+
+    # --- Authentification des clients ---
+    enable_pool_hba = on
+    pool_passwd = '/config/pool_passwd'
+
+    # --- Connexions ---
+    num_init_children = 16
+    max_pool = 2
+
+    log_per_node_statement = on
+    log_destination = 'stderr'
+  pool_hba.conf: |
+    host    all    all    0.0.0.0/0    scram-sha-256
+    host    all    all    ::/0         scram-sha-256
+  pool_passwd: |
+    ibra:TEXTibra
+  pcp.conf: |
+    admin:21232f297a57a5a743894a0e4a801fc3
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pgpool
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pgpool
+  template:
+    metadata:
+      labels:
+        app: pgpool
+    spec:
+      initContainers:
+        # Ne démarre pgpool qu'une fois les 2 bases joignables
+        - name: wait-for-db
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              for h in postgres-primary-0 postgres-replica-0; do
+                until nc -z $h.postgres-headless 5432; do echo "attente de $h"; sleep 2; done
+              done
+      containers:
+        - name: pgpool
+          image: pgpool/pgpool:latest
+          command:
+            - /opt/pgpool-II/bin/pgpool
+            - -n
+            - -f
+            - /config/pgpool.conf
+            - -a
+            - /config/pool_hba.conf
+            - -F
+            - /config/pcp.conf
+          ports:
+            - containerPort: 5432
+          readinessProbe:
+            tcpSocket:
+              port: 5432
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits:   { cpu: 300m, memory: 256Mi }
+          volumeMounts:
+            - name: config
+              mountPath: /config
+      volumes:
+        - name: config
+          configMap:
+            name: pgpool-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-service
+spec:
+  selector:
+    app: pgpool
+  ports:
+    - port: 5432
+      targetPort: 5432

@@ -1,8 +1,9 @@
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: postgres
 spec:
+  serviceName: postgres-service
   replicas: 1
   selector:
     matchLabels:
@@ -14,9 +15,10 @@ spec:
     spec:
       containers:
         - name: postgres
-          image: postgres:15
+          image: postgres:16
           ports:
-            - containerPort: 5432
+            - name: postgres
+              containerPort: 5432
           env:
             - name: POSTGRES_DB
               value: mabase
@@ -27,14 +29,43 @@ spec:
                 secretKeyRef:
                   name: postgres-secret
                   key: DATABASE_PASSWORD
-                  
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+
+          livenessProbe:
+            # tcpSocket:
+            #   port: 5432
+            exec:
+              command:                 
+                - sh
+                - -c
+                - pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3 
+
           resources:
             requests:
-              memory: "256Mi"
-              cpu: "500m"
+              memory: "100Mi"
+              cpu: "100m"
             limits:
-              memory: "512Mi"
-              cpu: "1"
+              memory: "200Mi"
+              cpu: "200m"
+          volumeMounts:
+            - name: postgres-storage
+              mountPath: /var/lib/postgresql/data
+
+  volumeClaimTemplates:
+    - metadata:
+        name: postgres-storage
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        storageClassName: manual
+        resources:
+          requests:
+            storage: 100Mi
 
 ---
 apiVersion: v1
@@ -42,9 +73,10 @@ kind: Service
 metadata:
   name: postgres-service
 spec:
-  type: ClusterIP
+  clusterIP: None
   selector:
     app: postgres
   ports:
-    - port: 5432
+    - name: postgres
+      port: 5432
       targetPort: 5432

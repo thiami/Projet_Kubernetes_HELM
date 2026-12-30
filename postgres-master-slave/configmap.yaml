@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: postgres-secret
+type: Opaque
+stringData:
+  POSTGRES_PASSWORD: ibra
+  REPLICATION_PASSWORD: replpass
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-config
+data:
+  POSTGRES_DB: mabase
+  POSTGRES_USER: ibra
+  # Exécuté une seule fois, à la première initialisation du primaire
+  01-replication.sh: |
+    #!/bin/bash
+    set -e
+    psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" <<EOSQL
+    CREATE ROLE replicator WITH REPLICATION LOGIN PASSWORD '$REPLICATION_PASSWORD';
+    EOSQL
+    echo "host replication replicator all scram-sha-256" >> "$PGDATA/pg_hba.conf"

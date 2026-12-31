@@ -22,7 +22,7 @@
 
 </div>
 
-
+![alt text](<images/image copy.png>)
 ![Vue d'ensemble du projet](images/image-4.png)
 ![Applications déployées sur le cluster](images/image-5.png)
 

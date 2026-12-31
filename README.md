@@ -23,8 +23,8 @@
 </div>
 
 
-![Vue d'ensemble du projet](image-4.png)
-![Applications déployées sur le cluster](image-5.png)
+![Vue d'ensemble du projet](images/image-4.png)
+![Applications déployées sur le cluster](images/image-5.png)
 
 ---
 
@@ -126,9 +126,9 @@
 | **Requests / limits** | Dimensionnement des pods pour tenir dans un cluster à ressources limitées |
 | **Sondes et `initContainers`** | Ordre de démarrage maîtrisé (attente de la base avant les applications, clonage du réplica avant son démarrage) |
 
-![alt text](image-1.png)
-![alt text](<Capture d’écran du 2026-12-24 18-51-52.png>)
-![alt text](<Capture d’écran du 2026-12-24 18-51-10.png>)
+![alt text](images/image-1.png)
+![alt text](<images/Capture d’écran du 2026-12-24 18-51-52.png>)
+![alt text](<images/Capture d’écran du 2026-12-24 18-51-10.png>)
 
 ### Sécurité
 
@@ -188,8 +188,8 @@ flowchart TD
 ```
 
 Le frontend et l'API sont deux applications Django indépendantes. Elles utilisent les mêmes variables `DATABASE_*` et parlent toutes les deux à **Pgpool** sans rien savoir de la réplication : la séparation lecture/écriture se fait **sans modifier le code ni les images**.
-![alt text](<Capture d’écran du 2026-12-24 00-30-30.png>)
-![alt text](<Capture d’écran du 2026-12-24 00-27-53.png>)
+![alt text](<images/Capture d’écran du 2026-12-24 00-30-30.png>)
+![alt text](<images/Capture d’écran du 2026-12-24 00-27-53.png>)
 
 | Service Kubernetes | Rôle | Port |
 |---|---|---|
@@ -225,7 +225,7 @@ Le projet s'est construit par étapes, chacune ajoutant une couche de la chaîne
 8. **Hooks Helm** : configuration et sauvegardes automatiques autour des mises à jour.
 9. **CI/CD** : runner Kubernetes avec ARC et pipeline GitHub Actions.
 
-![Pods PostgreSQL maître, réplica et Pgpool en Running](image-3.png)
+![Pods PostgreSQL maître, réplica et Pgpool en Running](images/image-3.png)
 
 ---
 
@@ -327,15 +327,15 @@ flowchart LR
 - **`--atomic`.** Si le déploiement échoue, Helm revient à la version précédente.
 - **Moindre privilège.** Le runner n'a que le rôle `edit` sur le namespace de la chart (`ci_cd/runner-rbac.yaml`).
 
-![alt text](<Capture d’écran du 2026-12-29 23-15-38.png>)
+![alt text](<images/Capture d’écran du 2026-12-29 23-15-38.png>)
 
 **Notre page web avant le déploiement de la mise à jour :**
 
-![alt text](<../images/Capture d’écran du 2026-12-24 00-30-30.png>)
+![alt text](<images/Capture d’écran du 2026-12-24 00-30-30.png>)
 
 **La page web après le déploiement :**
 
-![alt text](<Capture d’écran du 2026-12-30 03-48-34.png>)
+![alt text](<images/Capture d’écran du 2026-12-30 03-48-34.png>)
 ---
 
 

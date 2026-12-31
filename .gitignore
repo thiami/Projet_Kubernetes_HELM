@@ -1,0 +1,4 @@
+secrets.yaml
+.vagrant/
+.Vagrantfile.swp
+k8s-master:

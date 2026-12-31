@@ -34,7 +34,7 @@ data:
     health_check_period = 5
     health_check_timeout = 10
     health_check_user = 'ibra'
-    health_check_password = 'ibra'
+    health_check_password = '***'
     health_check_database = 'mabase'
     sr_check_period = 5
     sr_check_user = 'ibra'

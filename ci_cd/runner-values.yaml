@@ -2,7 +2,7 @@ githubConfigUrl: "https://github.com/thiami/Application_Django_avec_Docker"
 githubConfigSecret: github-pat
 runnerScaleSetName: "k8s-runners"
 minRunners: 0            # aucun pod au repos : pas de CPU consommé
-maxRunners: 1            # votre cluster manque déjà de CPU
+maxRunners: 1            
 template:
   spec:
     serviceAccountName: runner-deployer

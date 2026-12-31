@@ -38,7 +38,7 @@ data:
     health_check_database = 'mabase'
     sr_check_period = 5
     sr_check_user = 'ibra'
-    sr_check_password = 'ibra'
+    sr_check_password = '***'
     sr_check_database = 'mabase'
 
     # --- Authentification des clients ---

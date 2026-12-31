@@ -327,6 +327,8 @@ flowchart LR
 - **`--atomic`.** Si le déploiement échoue, Helm revient à la version précédente.
 - **Moindre privilège.** Le runner n'a que le rôle `edit` sur le namespace de la chart (`ci_cd/runner-rbac.yaml`).
 
+![alt text](<images/image copy 2.png>)
+
 ![alt text](<images/Capture d’écran du 2026-12-29 23-15-38.png>)
 
 **Notre page web avant le déploiement de la mise à jour :**
